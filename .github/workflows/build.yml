@@ -15,7 +15,7 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git gnupg gperf liblz4-dev lz4 libncurses-dev libssl-dev libxml2-utils lzop rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 device-tree-compiler cpio
+          sudo apt-get install -y bc bison build-essential ccache curl flex git gnupg gperf liblz4-dev lz4 libncurses-dev libssl-dev libxml2-utils lzop rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 device-tree-compiler cpio gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi lld
 
       - name: Checkout Kernel Source
         uses: actions/checkout@v4
@@ -27,6 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh repo clone kdrag0n/proton-clang clang -- --depth=1
+          rm -f clang/bin/ld
 
       - name: Configure A71 NetHunter & Monitor Mode
         run: |
@@ -58,14 +59,21 @@ jobs:
           export SUBARCH=arm64
           export PATH="$(pwd)/clang/bin:$PATH"
           mkdir -p out
-          make O=out ARCH=arm64 a71_defconfig
+          make O=out ARCH=arm64 HOSTCC=/usr/bin/gcc HOSTCXX=/usr/bin/g++ HOSTLD=/usr/bin/ld a71_defconfig
           make -j$(nproc --all) O=out \
             ARCH=arm64 \
             CC=clang \
+            LD=ld.lld \
+            AR=llvm-ar \
+            NM=llvm-nm \
+            OBJCOPY=llvm-objcopy \
+            OBJDUMP=llvm-objdump \
+            STRIP=llvm-strip \
+            HOSTCC=/usr/bin/gcc \
+            HOSTCXX=/usr/bin/g++ \
+            HOSTLD=/usr/bin/ld \
             CROSS_COMPILE=aarch64-linux-gnu- \
-            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
-            LLVM=1 \
-            LLVM_IAS=1
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi-
 
       - name: Package with AnyKernel3
         env:
