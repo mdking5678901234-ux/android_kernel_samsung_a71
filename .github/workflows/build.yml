@@ -41,7 +41,6 @@ jobs:
           CONFIG_FEATURE_MONITOR_MODE=y
           CONFIG_FEATURE_CONCURRENCY_MATRIX=y
           CONFIG_USB_CONFIGFS_F_HID=y
-          CONFIG_ATH9K_HTC=y
           CONFIG_RT2800USB=y
           CONFIG_RTL8187=y
           EOC
