@@ -29,6 +29,16 @@ jobs:
           gh repo clone kdrag0n/proton-clang clang -- --depth=1
           rm -f clang/bin/ld
 
+      - name: Add RTL8812AU (88XXau) Driver to Kernel Source
+        run: |
+          git clone --depth=1 -b v5.6.4.2 https://github.com drivers/net/wireless/rtl8812au
+          rm -rf drivers/net/wireless/rtl8812au/.git
+          sed -i '/source "drivers\/net\/wireless\/realtek\/Kconfig"/a source "drivers/net/wireless/rtl8812au/Kconfig"' drivers/net/wireless/Kconfig
+          echo 'obj-$(CONFIG_88XXAU) += rtl8812au/' >> drivers/net/wireless/Makefile
+          sed -i 's/CONFIG_PLATFORM_I386_PC = y/CONFIG_PLATFORM_I386_PC = n/g' drivers/net/wireless/rtl8812au/Makefile
+          sed -i 's/CONFIG_PLATFORM_ANDROID_ARM64 = n/CONFIG_PLATFORM_ANDROID_ARM64 = y/g' drivers/net/wireless/rtl8812au/Makefile
+          sed -i 's/export TopDIR ?= $(shell pwd)/export TopDIR ?= $(srctree)\/drivers\/net\/wireless\/rtl8812au/g' drivers/net/wireless/rtl8812au/Makefile
+
       - name: Configure A71 NetHunter & Monitor Mode
         run: |
           DEFCONFIG="arch/arm64/configs/a71_defconfig"
@@ -43,6 +53,7 @@ jobs:
           CONFIG_USB_CONFIGFS_F_HID=y
           CONFIG_RT2800USB=y
           CONFIG_RTL8187=y
+          CONFIG_88XXAU=y
           EOC
 
       - name: Apply qcacld-3.0 Packet Injection Patch
