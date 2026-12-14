@@ -58,7 +58,6 @@ jobs:
           CONFIG_RT2800USB=y
           CONFIG_RTL8187=y
           CONFIG_RTL8822BU=y
-          CONFIG_SDP=y
           EOC
 
       - name: Compile Kernel
