@@ -1,4 +1,4 @@
-name: Build Galaxy A71 NetHunter Kernel (RTL8812BU)
+name: Build Galaxy A71 NetHunter Kernel (RTL8822BU)
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ jobs:
       - name: Install Build Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git gnupg gperf liblz4-dev libncurses-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush schedtool squashfs-tools xsltproc zip zlib1g-dev python3
+          sudo apt-get install -y bc bison build-essential ccache curl flex git gnupg gperf liblz4-dev libncurses-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3
 
       - name: Checkout Kernel Source
         uses: actions/checkout@v4
@@ -29,19 +29,21 @@ jobs:
           gh repo clone kdrag0n/proton-clang clang -- --depth=1
           rm -rf clang/bin/ld
 
-      - name: Add RTL8812BU (88x2bu) Driver to Kernel Source
+      - name: Add RTL8822BU (88x2bu) Driver to Kernel Source
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh repo clone morrownr/88x2bu-20210702 drivers/net/wireless/rtl88x2bu -- --depth=1
           rm -rf drivers/net/wireless/rtl88x2bu/.git
-          sed -i '/source "drivers\/net\/wireless\/realtek\/Kconfig"/a source "drivers/net/wireless/rtl88x2bu/Kconfig"' drivers/net/wireless/Kconfig
+          sed -i '/source "drivers\/net\/wireless\/realtek\/Kconfig"/a source "drivers\/net\/wireless\/rtl88x2bu\/Kconfig"' drivers/net/wireless/Kconfig
           echo 'obj-$(CONFIG_RTL8822BU) += rtl88x2bu/' >> drivers/net/wireless/Makefile
           sed -i 's/CONFIG_PLATFORM_I386_PC = y/CONFIG_PLATFORM_I386_PC = n/g' drivers/net/wireless/rtl88x2bu/Makefile
           sed -i 's/CONFIG_PLATFORM_ANDROID_ARM64 = n/CONFIG_PLATFORM_ANDROID_ARM64 = y/g' drivers/net/wireless/rtl88x2bu/Makefile
+          sed -i 's/CONFIG_WIFI_MONITOR = n/CONFIG_WIFI_MONITOR = y/g' drivers/net/wireless/rtl88x2bu/Makefile
           sed -i 's/export TopDIR ?= $(shell pwd)/export TopDIR ?= $(srctree)\/drivers\/net\/wireless\/rtl88x2bu/g' drivers/net/wireless/rtl88x2bu/Makefile
           sed -i 's/-Werror//g' drivers/net/wireless/rtl88x2bu/Makefile
           sed -i '1i EXTRA_CFLAGS += -Wno-error -Wno-unknown-warning-option -Wno-undef -Wno-unused-variable -Wno-sometimes-uninitialized' drivers/net/wireless/rtl88x2bu/Makefile
+          sed -i 's/RCR_AAP | RCR_APM | RCR_AM | RCR_AB/RCR_AAP | RCR_APM | RCR_AM | RCR_AB | RCR_ADF | RCR_ACF | RCR_AMF/g' drivers/net/wireless/rtl88x2bu/hal/rtl8822b/usb/rtl8822bu_ops.c || true
 
       - name: Configure A71 NetHunter & Monitor Mode
         run: |
@@ -90,11 +92,11 @@ jobs:
           cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/ || cp out/arch/arm64/boot/Image.gz AnyKernel3/
           cd AnyKernel3
           sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel.sh
-          sed -i 's|/dev/block/platform/omap/omap_hsmmc.0/by-name/boot|/dev/block/by-name/boot|g' anykernel.sh
-          zip -r9 ../NetHunter-Kernel-A715F-8812BU.zip * -x .git README.md *placeholder
+          sed -i 's/\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot/\/dev\/block\/by-name\/boot/g' anykernel.sh
+          zip -r9 ../NetHunter-Kernel-A715F-8822BU.zip * -x .git README.md *placeholder
 
       - name: Upload Flashable Kernel ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: NetHunter-Kernel-A715F-8812BU
-          path: NetHunter-Kernel-A715F-8812BU.zip
+          name: NetHunter-Kernel-A715F-8822BU
+          path: NetHunter-Kernel-A715F-8822BU.zip
